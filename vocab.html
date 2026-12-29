@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sensei · Vocabolario</title>
+<style>
+  :root {
+    --teal: #14B8A6;
+    --teal-dark: #0F9B8C;
+    --bg: #F5F5F4;
+    --card: #FFFFFF;
+    --hover: #D6D3D1;
+    --error: #B91C1C;
+    --border: #E7E5E4;
+    --text: #1C1917;
+    --muted: #78716C;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    justify-content: center;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 2px; }
+
+  .app {
+    width: 100%;
+    max-width: 640px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  @media (min-width: 680px) {
+    .app { border-inline: 1px solid var(--border); }
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--teal);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  header h1 { font-size: 17px; line-height: 1.3; }
+  header p { font-size: 13px; color: var(--muted); }
+
+  /* Navigazione in basso (voci generate da shared.js) */
+  .tabbar {
+    display: flex;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar a {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0;
+    font-size: 12px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .tabbar a[aria-current="page"] { color: var(--teal-dark); font-weight: 600; }
+
+  /* Schede tematiche */
+  .topics {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+  .topics button {
+    flex: 1;
+    font-size: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px 4px;
+  }
+  .topics button[aria-selected="true"] {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--card);
+  }
+
+  /* Avanzamento */
+  .progress { padding: 0 16px 12px; border-bottom: 1px solid var(--border); }
+  .progress p { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .track { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+  .fill { height: 100%; width: 0; background: var(--teal); transition: width .3s; }
+
+  /* Griglia */
+  .scroll { flex: 1; overflow-y: auto; padding: 16px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 16px 12px;
+    align-items: start;
+  }
+  @media (min-width: 560px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* Flashcard 3D */
+  .card {
+    display: block;
+    width: 100%;
+    background: none;
+    border: none;
+    border-radius: 18px;
+    perspective: 1000px;
+    scroll-margin: 16px;
+  }
+  /* Altoparlante: accanto alla scheda, non dentro, così non la gira */
+  .card-wrap { position: relative; }
+  .speak {
+    position: absolute;
+    top: 8px; right: 8px;
+    z-index: 1;
+    width: 36px; height: 36px;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+  }
+  .speak:hover { border-color: var(--teal); }
+  .inner {
+    display: grid;
+    transform-style: preserve-3d;
+    transition: transform .6s;
+  }
+  .flipped .inner { transform: rotateY(180deg); }
+  .face {
+    grid-area: 1 / 1; /* fronte e retro sovrapposti: l'altezza segue il più lungo */
+    min-width: 0;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    text-align: center;
+    overflow-wrap: anywhere;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+  .back { transform: rotateY(180deg); background: var(--card); }
+  .word { font-size: clamp(24px, 7vw, 32px); font-weight: 700; line-height: 1.2; }
+  .ja { font-size: clamp(16px, 4.6vw, 22px); font-weight: 600; color: var(--teal-dark); }
+  .example { font-size: 14px; line-height: 1.4; }
+  .pron { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .badge { font-size: 12px; color: var(--muted); min-height: 1.4em; }
+  .known .badge { color: var(--teal-dark); }
+  .next .face { border-color: var(--teal-dark); box-shadow: 0 0 0 2px var(--teal); }
+  .known .front { border-color: var(--teal); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .actions button {
+    flex: 1 1 130px;
+    font-size: 13px;
+    border: none;
+    border-radius: 999px;
+    padding: 9px 10px;
+  }
+  .yes { background: var(--teal); color: #fff !important; }
+  .yes:hover { background: var(--teal-dark); }
+  .no { background: var(--border); }
+  .no:hover { background: var(--hover); }
+
+  .done { text-align: center; font-size: 14px; color: var(--teal-dark); margin-bottom: 12px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .inner, .fill { transition: none; }
+  }
+</style>
+<link rel="stylesheet" href="theme.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14B8A6">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>try { if (localStorage.getItem("sensei.theme") === "dark") document.documentElement.classList.add("dark"); } catch {}</script>
+</head>
+<body>
+
+<main class="app">
+  <header>
+    <div class="avatar" aria-hidden="true">先</div>
+    <div>
+      <h1>Vocabolario</h1>
+      <p>Tocca una scheda per girarla</p>
+    </div>
+  </header>
+
+  <div class="topics" id="topics" role="tablist" aria-label="Argomenti"></div>
+
+  <div class="progress">
+    <p id="progressText" aria-live="polite"></p>
+    <div class="track" id="track" role="progressbar" aria-label="Parole conosciute" aria-valuemin="0">
+      <div class="fill" id="fill"></div>
+    </div>
+  </div>
+
+  <div class="scroll" id="scroll">
+    <p class="done" id="done" hidden>Ottimo lavoro! Conosci tutte le parole di questo argomento. ✨</p>
+    <div class="grid" id="grid" role="tabpanel"></div>
+  </div>
+
+  <nav class="tabbar" aria-label="Sezioni"></nav>
+</main>
+
+<script src="shared.js"></script>
+<script>
+renderNav("Vocab");
+function saveResult(id, status) {
+  results = loadResults();   // tiene conto di altre schede del browser
+  results[id] = status;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(results));
+  } catch {
+    // memoria non disponibile: i progressi valgono fino alla chiusura della pagina
+  }
+}
+
+let results = loadResults();
+let topic = Object.keys(TOPICS)[0];
+
+const topicsEl = document.getElementById("topics");
+const grid = document.getElementById("grid");
+
+function el(tag, className, text, lang) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  if (lang) node.lang = lang;
+  return node;
+}
+
+function setFlipped(item, flipped) {
+  item.classList.toggle("flipped", flipped);
+  item.querySelector(".card").setAttribute("aria-pressed", flipped);
+  item.querySelector(".front").setAttribute("aria-hidden", flipped);
+  item.querySelector(".back").setAttribute("aria-hidden", !flipped);
+  item.querySelector(".actions").hidden = !flipped;
+}
+
+function updateStatus(item) {
+  const status = results[item.dataset.id];
+  item.classList.toggle("known", status === "known");
+  item.querySelector(".badge").textContent =
+    status === "known" ? "✓ La conosco" : status === "learning" ? "Sto imparando" : "";
+}
+
+function updateProgress() {
+  const words = TOPICS[topic];
+  const known = knownCount(topic, results);
+  document.getElementById("progressText").textContent =
+    `${known} ${known === 1 ? "parola conosciuta" : "parole conosciute"} su ${words.length}`;
+  document.getElementById("fill").style.width = (known / words.length * 100) + "%";
+  const track = document.getElementById("track");
+  track.setAttribute("aria-valuemax", words.length);
+  track.setAttribute("aria-valuenow", known);
+  document.getElementById("done").hidden = known !== words.length;
+}
+
+// ---- Ripetizione spaziata ----
+// Ordine all'apertura: prima quelle da imparare, poi le nuove, in fondo le conosciute
+const ORDER = { learning: 0, new: 1, known: 2 };
+// Frequenza nel ripasso: le schede da imparare tornano 3 volte più spesso
+const WEIGHT = { learning: 3, new: 1, known: 1 };
+
+const statusOf = id => results[id] || "new";
+
+let credit = {};       // "credito" accumulato da ogni scheda: la più alta è la prossima
+let suggested = null;  // scheda proposta dall'app
+
+// Restituisce la scheda da ripassare dopo "current" (round-robin ponderato)
+function nextCard(current, ids) {
+  const total = ids.reduce((sum, id) => sum + WEIGHT[statusOf(id)], 0);
+  const addCredit = () => ids.forEach(id => credit[id] = (credit[id] || 0) + WEIGHT[statusOf(id)]);
+
+  // se lo studente ha scelto da sé la scheda, conta comunque come un passaggio
+  if (current !== suggested) {
+    addCredit();
+    credit[current] -= total;
+  }
+  addCredit();
+  // mai la stessa scheda due volte di fila; a parità vale l'ordine della griglia
+  suggested = ids.filter(id => id !== current).reduce((best, id) => credit[id] > credit[best] ? id : best);
+  credit[suggested] -= total;
+  return suggested;
+}
+
+// Lettura ad alta voce con la sintesi vocale del browser
+function speak(word) {
+  speechSynthesis.cancel(); // interrompe una lettura ancora in corso
+  const utterance = new SpeechSynthesisUtterance(word);
+  utterance.lang = "en-US";
+  utterance.rate = 0.85;    // un po' più lenta per chi sta imparando
+  speechSynthesis.speak(utterance);
+}
+
+function createCard([en, ja, example, pron, kana]) {
+  const item = el("div", "item");
+  item.dataset.id = topic + ":" + en;
+
+  const card = el("button", "card");
+  card.type = "button";
+  const inner = el("span", "inner");
+
+  const front = el("span", "face front");
+  front.append(el("span", "word", en, "en"), el("span", "badge"));
+
+  const back = el("span", "face back");
+  const guide = el("span", "pron", pron);
+  guide.append(document.createElement("br"), el("span", "", kana, "ja"));
+  back.append(el("span", "ja", ja, "ja"), el("span", "example", example, "en"), guide);
+
+  inner.append(front, back);
+  card.append(inner);
+  card.addEventListener("click", () => {
+    item.classList.remove("next");
+    setLastTopic(topic);
+    setFlipped(item, !item.classList.contains("flipped"));
+  });
+
+  const actions = el("div", "actions");
+  for (const [label, className, status] of [["Lo so ✓", "yes", "known"], ["Sto ancora imparando", "no", "learning"]]) {
+    const button = el("button", className, label);
+    button.type = "button";
+    button.addEventListener("click", () => answer(item, status));
+    actions.append(button);
+  }
+
+  const wrap = el("div", "card-wrap");
+  wrap.append(card);
+  if ("speechSynthesis" in window) {
+    const speaker = el("button", "speak", "🔊");
+    speaker.type = "button";
+    speaker.title = "Ascolta la pronuncia";
+    speaker.setAttribute("aria-label", "Ascolta: " + en);
+    speaker.addEventListener("click", () => speak(en));
+    wrap.append(speaker);
+  }
+
+  item.append(wrap, actions);
+  setFlipped(item, false);
+  updateStatus(item);
+  return item;
+}
+
+function answer(item, status) {
+  saveResult(item.dataset.id, status);
+  recordActivity();
+  updateStatus(item);
+  updateProgress();
+  setFlipped(item, false);
+
+  // Passa alla scheda scelta dalla ripetizione spaziata
+  const items = [...grid.children];
+  const nextId = nextCard(item.dataset.id, items.map(i => i.dataset.id));
+  const next = items.find(i => i.dataset.id === nextId);
+  items.forEach(i => i.classList.toggle("next", i === next));
+  const card = next.querySelector(".card");
+  card.focus({ preventScroll: true });
+  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function showTopic(name) {
+  topic = name;
+  [...topicsEl.children].forEach(b => b.setAttribute("aria-selected", b.textContent === name));
+  results = loadResults();
+  credit = {};
+  suggested = null;
+  const rank = word => ORDER[statusOf(name + ":" + word[0])];
+  grid.replaceChildren(...[...TOPICS[name]].sort((a, b) => rank(a) - rank(b)).map(createCard));
+  document.getElementById("scroll").scrollTop = 0;
+  updateProgress();
+}
+
+for (const name of Object.keys(TOPICS)) {
+  const button = el("button", "", name);
+  button.type = "button";
+  button.setAttribute("role", "tab");
+  button.addEventListener("click", () => showTopic(name));
+  topicsEl.append(button);
+}
+showTopic(topic);
+</script>
+</body>
+</html>

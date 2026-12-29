@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sensei · Tutor di inglese</title>
+<style>
+  :root {
+    --teal: #14B8A6;
+    --teal-dark: #0F9B8C;
+    --bg: #F5F5F4;
+    --card: #FFFFFF;
+    --hover: #D6D3D1;
+    --error: #B91C1C;
+    --border: #E7E5E4;
+    --text: #1C1917;
+    --muted: #78716C;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 640px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+  }
+  @media (min-width: 680px) {
+    .app { border-inline: 1px solid var(--border); }
+  }
+
+  /* Intestazione */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--teal);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .who { flex: 1; min-width: 0; }
+  .who h1 { font-size: 17px; line-height: 1.3; }
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .status::before {
+    content: "";
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #22C55E;
+  }
+  .new-chat {
+    font: inherit;
+    font-size: 13px;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .new-chat:hover { border-color: var(--teal); color: var(--teal-dark); }
+
+  /* Navigazione in basso (voci generate da shared.js) */
+  .tabbar {
+    display: flex;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar a {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0;
+    font-size: 12px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .tabbar a[aria-current="page"] { color: var(--teal-dark); font-weight: 600; }
+
+  /* Con la barra in basso, l'area sicura è già gestita da lei */
+  .composer { padding-bottom: 12px; }
+
+  /* Pulsanti di avvio */
+  .starters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 16px 16px 0;
+  }
+  .starters button {
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    line-height: 1.35;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color .15s, transform .15s;
+  }
+  .starters button:hover { border-color: var(--teal); transform: translateY(-1px); }
+
+  /* Messaggi */
+  .chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .msg {
+    max-width: 80%;
+    padding: 10px 14px;
+    border-radius: 18px;
+    line-height: 1.45;
+    font-size: 15px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    animation: appear .2s ease-out;
+  }
+  .msg.user {
+    align-self: flex-end;
+    background: var(--teal);
+    color: #fff;
+    border-bottom-right-radius: 6px;
+  }
+  .msg.tutor {
+    align-self: flex-start;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 6px;
+  }
+  .error {
+    align-self: center;
+    text-align: center;
+    max-width: 90%;
+    font-size: 13px;
+    color: var(--error);
+  }
+  .error button {
+    font: inherit;
+    margin-left: 6px;
+    background: none;
+    border: none;
+    color: var(--teal-dark);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  @keyframes appear {
+    from { opacity: 0; transform: translateY(6px); }
+  }
+
+  /* Digitazione */
+  .typing {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .dots { display: flex; gap: 4px; }
+  .dots span {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #A8A29E;
+    animation: bounce 1.2s infinite ease-in-out;
+  }
+  .dots span:nth-child(2) { animation-delay: .15s; }
+  .dots span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-6px); }
+  }
+
+  /* Immissione testo */
+  .composer {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+  textarea {
+    flex: 1;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.4;
+    resize: none;
+    max-height: 120px;
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--bg);
+    outline: none;
+    color: var(--text);
+  }
+  textarea:focus { border-color: var(--teal); background: var(--card); }
+  .send {
+    width: 44px; height: 44px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--teal);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .send:hover:not(:disabled) { background: var(--teal-dark); }
+  .send:disabled { opacity: .45; cursor: default; }
+
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .msg { animation: none; }
+  }
+</style>
+<link rel="stylesheet" href="theme.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14B8A6">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>try { if (localStorage.getItem("sensei.theme") === "dark") document.documentElement.classList.add("dark"); } catch {}</script>
+</head>
+<body>
+
+<main class="app">
+  <header>
+    <div class="avatar" aria-hidden="true">先</div>
+    <div class="who">
+      <h1>Sensei</h1>
+      <div class="status">Online</div>
+    </div>
+    <button type="button" class="new-chat" id="newChat">Nuova conversazione</button>
+  </header>
+
+  <div class="starters" id="starters"></div>
+
+  <div class="chat" id="chat" role="log" aria-live="polite"></div>
+
+  <form class="composer" id="form">
+    <textarea id="input" rows="1" placeholder="Scrivi un messaggio…" aria-label="Messaggio" maxlength="1000"></textarea>
+    <button type="submit" class="send" id="send" aria-label="Invia" title="Invia" disabled>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 12h14M13 6l6 6-6 6"/>
+      </svg>
+    </button>
+  </form>
+
+  <nav class="tabbar" aria-label="Sezioni"></nav>
+</main>
+
+<script src="shared.js"></script>
+<script>
+renderNav("Esercitazioni");
+// La chiave API e il prompt di sistema stanno sul server: vedi api/chat.js
+const API_URL = "/api/chat";
+const SLOW_AFTER_MS = 10000;     // avviso di attesa
+const TIMEOUT_AFTER_MS = 20000;  // richiesta annullata
+
+// Spunti di avvio: cambiano in base all'ultimo argomento studiato con le flashcard
+const DEFAULT_STARTERS = [
+  "Raccontami della tua giornata",
+  "Esercitiamoci a ordinare da mangiare",
+  "Aiutami a presentarmi",
+  "Ho bisogno di frasi utili in viaggio"
+];
+const TOPIC_STARTERS = {
+  "Saluti": ["Esercitiamoci a salutare in inglese", "Aiutami a presentarmi", "Come si inizia una chiacchierata?", "Raccontami della tua giornata"],
+  "Cibo": ["Esercitiamoci a ordinare al ristorante", "Parliamo del mio piatto preferito", "Facciamo la spesa insieme in inglese", "Come chiedo il conto?"],
+  "Viaggi": ["Organizza un viaggio con me in inglese", "Esercitiamoci al check-in in aeroporto", "Aiutami a chiedere indicazioni", "Prenotiamo una camera d'albergo"],
+  "Affari": ["Esercitiamoci per una riunione di lavoro", "Aiutami a presentarmi a un collega", "Come fisso un appuntamento?", "Parliamo del mio lavoro"]
+};
+const REVIEW_STARTER = "Ripassiamo le parole che sto imparando";
+
+// Parole dell'ultimo argomento segnate "Sto ancora imparando"
+function wordsToReview() {
+  const topic = getLastTopic();
+  if (!topic) return [];
+  const results = loadResults();
+  return TOPICS[topic].map(w => w[0]).filter(word => results[topic + ":" + word] === "learning");
+}
+
+function renderStarters() {
+  const labels = [...(TOPIC_STARTERS[getLastTopic()] || DEFAULT_STARTERS)];
+  if (wordsToReview().length) labels[labels.length - 1] = REVIEW_STARTER;
+  document.getElementById("starters").replaceChildren(...labels.map(label => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    return button;
+  }));
+}
+
+const chat = document.getElementById("chat");
+const form = document.getElementById("form");
+const input = document.getElementById("input");
+const sendBtn = document.getElementById("send");
+const starters = document.getElementById("starters");
+
+let history = [];       // messaggi inviati all'API
+let controller = null;  // richiesta in corso (null = nessuna)
+
+// La conversazione resta disponibile quando si passa al vocabolario e si torna
+const CHAT_KEY = "sensei.chat";
+function saveChat() {
+  try { sessionStorage.setItem(CHAT_KEY, JSON.stringify(history)); } catch {}
+}
+
+function scrollToBottom() {
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// Inserisce il testo in modo sicuro (mai innerHTML), convertendo solo **grassetto** e *corsivo*
+function addMessage(role, text) {
+  const el = document.createElement("div");
+  el.className = "msg " + role;
+  const clean = text
+    .replace(/^#+\s+/gm, "")       // titoli
+    .replace(/^\s*---\s*$/gm, "")   // righe separatrici
+    .replace(/^\* /gm, "• ")        // elenchi puntati
+    .replace(/\n{3,}/g, "\n\n");
+  clean.split(/(\*\*[^*\n]+\*\*|\*(?![\s*])[^*\n]*[^*\s]\*)/g).forEach(part => {
+    const mark = part.match(/^(\*\*?)([^*]+)\1$/);
+    if (mark) {
+      const node = document.createElement(mark[1] === "**" ? "strong" : "em");
+      node.textContent = mark[2];
+      el.append(node);
+    } else {
+      el.append(part);
+    }
+  });
+  chat.append(el);
+  scrollToBottom();
+}
+
+function showTyping() {
+  const el = document.createElement("div");
+  el.className = "msg tutor typing";
+  el.id = "typing";
+  el.innerHTML = '<span class="dots" aria-hidden="true"><span></span><span></span><span></span></span> <span class="typing-text">In fase di digitazione...</span>';
+  chat.append(el);
+  scrollToBottom();
+}
+
+function hideTyping() {
+  document.getElementById("typing")?.remove();
+}
+
+function showError(message) {
+  const el = document.createElement("div");
+  el.className = "error";
+  el.textContent = message;
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.textContent = "Riprova";
+  retry.addEventListener("click", () => { if (!controller) requestReply(); });
+  el.append(retry);
+  chat.append(el);
+  scrollToBottom();
+}
+
+function updateSendState() {
+  sendBtn.disabled = controller !== null || input.value.trim() === "";
+}
+
+async function requestReply() {
+  chat.querySelectorAll(".error").forEach(e => e.remove());
+  const current = new AbortController();
+  controller = current;
+  updateSendState();
+  showTyping();
+
+  let timedOut = false;
+  const slowTimer = setTimeout(() => {
+    const label = document.querySelector("#typing .typing-text");
+    if (label) label.textContent = "Sensei sta riflettendo intensamente! Attendere, per favore...";
+    scrollToBottom();
+  }, SLOW_AFTER_MS);
+  const timeoutTimer = setTimeout(() => {
+    timedOut = true;
+    current.abort();
+  }, TIMEOUT_AFTER_MS);
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      signal: current.signal,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        message: history[history.length - 1].content,
+        history: history.slice(0, -1),
+        reviewWords: wordsToReview()
+      })
+    });
+
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error(data?.error || "Errore HTTP " + response.status);
+    }
+
+    const reply = data?.reply;
+    if (!reply) throw new Error("Risposta vuota dall'IA.");
+
+    if (current.signal.aborted) return;
+    history.push({ role: "assistant", content: reply });
+    if (history.filter(m => m.role === "assistant").length === 1) countSession();
+    saveChat();
+    hideTyping();
+    addMessage("tutor", reply);
+  } catch (err) {
+    if (current.signal.aborted && !timedOut) return; // chat azzerata nel frattempo
+    hideTyping();
+    showError(timedOut ? "Si è verificato un errore. Riproviamo." : "Sensei non riesce a rispondere: " + err.message);
+  } finally {
+    clearTimeout(slowTimer);
+    clearTimeout(timeoutTimer);
+    if (controller === current) {
+      controller = null;
+      updateSendState();
+    }
+  }
+}
+
+function sendMessage(text) {
+  text = text.trim();
+  if (!text || controller) return false;
+
+  starters.hidden = true;
+  // Se l'invio precedente è fallito, unisce i due messaggi nello stesso turno
+  const last = history[history.length - 1];
+  if (last?.role === "user") {
+    last.content += "\n" + text;
+  } else {
+    history.push({ role: "user", content: text });
+  }
+  saveChat();
+  addMessage("user", text);
+  recordActivity();
+  requestReply();
+  return true;
+}
+
+function resizeInput() {
+  input.style.height = "auto";
+  input.style.height = input.scrollHeight + 2 + "px";
+}
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  if (sendMessage(input.value)) {
+    input.value = "";
+    resizeInput();
+    updateSendState();
+    input.focus();
+  }
+});
+
+input.addEventListener("input", () => {
+  resizeInput();
+  updateSendState();
+});
+
+input.addEventListener("keydown", e => {
+  // isComposing: con la tastiera giapponese, Invio conferma i caratteri e non deve inviare
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+    e.preventDefault();
+    form.requestSubmit();
+  }
+});
+
+starters.addEventListener("click", e => {
+  const button = e.target.closest("button");
+  if (button) sendMessage(button.textContent);
+});
+
+document.getElementById("newChat").addEventListener("click", () => {
+  controller?.abort();
+  controller = null;
+  history = [];
+  saveChat();
+  chat.replaceChildren();
+  renderStarters();
+  starters.hidden = false;
+  input.value = "";
+  resizeInput();
+  updateSendState();
+});
+
+// Aggiorna gli spunti anche tornando con "Indietro" o dopo aver studiato in un'altra scheda
+window.addEventListener("pageshow", renderStarters);
+window.addEventListener("storage", renderStarters);
+renderStarters();
+
+// Ripristina la conversazione salvata
+try {
+  history = JSON.parse(sessionStorage.getItem(CHAT_KEY)) || [];
+} catch {}
+if (history.length) {
+  starters.hidden = true;
+  history.forEach(m => addMessage(m.role === "user" ? "user" : "tutor", m.content));
+  if (history[history.length - 1].role === "user") showError("La risposta di Sensei non è arrivata.");
+}
+</script>
+</body>
+</html>
